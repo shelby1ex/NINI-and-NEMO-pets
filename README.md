@@ -13,7 +13,7 @@ No AI, no chat, no accounts — just pets.
 │                          🦋                                    │
 │          ☁ Nemo                              ☁ Nini          │
 │  ─────────────────────────────────────────────────           │
-│  ▔▔▔ real taskbar ▔▔▔        [ Feed  Play  Call  Nap ]        │
+│  ▔▔▔ real taskbar ▔▔▔   [ Treats · Ball · Brush · Trick · … ]  │
 └───────────────────────────────────────────────────────────────┘
 ```
 
