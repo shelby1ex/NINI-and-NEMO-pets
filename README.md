@@ -26,13 +26,25 @@ No AI, no chat, no accounts — just pets.
 - **Pet them.** Click or stroke a pet: hearts, blush, a purr, and a name tag
   with a three-heart mood meter. Mood persists between sessions (and drops just
   a little while you are away).
-- **Feed them.** The cookie drops where your cursor is and both pets run for
-  it — only one gets it, the other looks appropriately betrayed.
+- **Feed them.** Pick a treat from the dock — cookie, donut or strawberry — and
+  it drops where your cursor is. Each pet has a favourite, and both pets run for
+  it; only one gets it, the other looks appropriately betrayed.
 - **Play with them.** A butterfly drifts around your cursor and they chase and
   hop after it, then celebrate when playtime ends.
+- **Throw the ball.** It arcs across the desktop, bounces, and the nearest pet
+  fetches it, carries it back to your cursor and drops it proudly.
+- **Brush and groom.** A brush follows your cursor; stroke a pet and its fur
+  sparkles, hearts float up and its mood climbs.
+- **Ask for a trick.** The pet nearest your cursor spins, dances, bows or
+  stretches on command, with a little applause from its friend.
+- **Chase the dot.** A red laser dot wobbles after your cursor while they
+  pounce and run after it.
+- **Let them play together.** A **Duo** button (and the occasional quiet
+  moment) sends them to meet in the middle to nuzzle, purr and trade hearts.
 - **Call them, or let them nap.** The dock and the tray menu have both.
 - **Drag them.** Pick a pet up and it dangles from the cursor, then falls and
-  squashes when you let go.
+  squashes when you let go. Drop one on a window's title bar to let it ride
+  along on top of that window.
 - **Self-updates.** The app checks the GitHub release feed after launch and from
   the tray menu, downloads the signed update in the background, and relaunches
   into the new version.
