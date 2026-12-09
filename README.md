@@ -1,96 +1,96 @@
-# Nemo & Nini
+# Nemo & Nini — desktop pets
 
-Two AI companions living on your real Windows desktop — a transparent,
-always-on-top island that sits over the actual taskbar and reacts to your real
-windows, with a local **opencode** engine behind them. Everything stays on your
-machine.
+Two tiny companions living on your real Windows desktop. Nemo is a white puppy;
+Nini is pink and keeps a butterfly on her head. They wander along the taskbar,
+sit, nap, look at your cursor, and get petted, fed and played with.
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│  [ window ]  [ window ]                                     │
-│                                                             │
-│              ☺ Nemo      ✦ Nini        ← the island         │
-│  ───────────────────────────────                            │
-│  ▔▔▔ real taskbar ▔▔▔                                      │
-└─────────────────────────────────────────────────────────────┘
-```
-
-## What it does
-
-- **A real overlay, not a mock.** The island is a frameless, transparent,
-  click-through window parked above the real taskbar. It reads the real
-  desktop — open windows, the taskbar, the clock — and the two companions walk
-  along it, climb onto title bars, and react to what you're doing.
-- **Chat that shows its work.** Every engine step — Thinking, Shell, WebFetch,
-  Search, Read, Edit — appears live in the thread as a work trail with the
-  actual subject (command, file, url), and stays attached to the answer it
-  belongs to. The send button turns into a red **stop** that interrupts
-  without losing the trace.
-- **Alive while it thinks.** Eyes light up the instant you send — a heartbeat
-  of expressions through the whole wait, a thinking face, and live elapsed
-  seconds. After 20 silent seconds the subtitle says the truth: the free tier
-  is queued. The engine itself auto-starts with the app, so the first message
-  never pays the boot.
-- **A local AI engine.** Rust spawns `opencode serve` in an isolated data
-  directory, watches its health, and re-emits every SSE event to the webviews —
-  the frontend never speaks HTTP itself. Chat lives in one scrolling thread
-  whose history survives restarts.
-- **The engine is fetched, not bundled.** Nothing binary ships inside the
-  workspace: **Settings → AI engine → Engine update** downloads the opencode
-  runtime into the app's own data folder and updates it later from the same
-  card (check → download → verify → swap → automatic rollback if the new
-  engine doesn't come up).
-- **Free models only.** The model picker lists every provider's models whose
-  cost is actually zero, grouped by provider and searchable.
-- **Themes, dark/light, and real language switching.** The island and the
-  Settings window share one theme system (dark and light for both) and switch
-  between English, Français and العربية — including direction.
-
-## Tech
-
-| Layer    | What                                                              |
-| -------- | ----------------------------------------------------------------- |
-| Shell    | [Tauri 2](https://tauri.app) (Rust) — overlay window, tray, engine |
-| Engine   | [opencode](https://opencode.ai) — downloaded/updated from Settings |
-| Frontend | Vite + vanilla HTML / CSS / JS — no framework                      |
-| State    | `settings.json` in the app config dir; chat persisted per session  |
-
-## Project layout
+No AI, no chat, no accounts — just pets.
 
 ```
-index.html            the island overlay (companions, chat, work trail)
-settings.html         the frameless Settings window
-src/
-  theme.js            theme catalogue + tokens
-  i18n.js             en / fr / ar dictionaries (keys = English source text)
-  appearance.js       shared boot: paints theme + language on both windows
-nemo and nini.html    frozen original prototype (reference only)
-src/prototype/mock/   frozen prototype mock (reference only)
-ROADMAP.md            current bugs + the road ahead
-src-tauri/src/
-  desktop.rs          overlay geometry, real-window/taskbar polling
-  opencode.rs         engine process, health, SSE → Tauri events
-  updater.rs          download / verify / swap / rollback of the runtime
-  settings.rs         settings.json
-  tray.rs             tray icon (exit / Settings)
+┌───────────────────────────────────────────────────────────────┐
+│  [ your work ]                                                │
+│                                                               │
+│                          🦋                                    │
+│          ☁ Nemo                              ☁ Nini          │
+│  ─────────────────────────────────────────────────           │
+│  ▔▔▔ real taskbar ▔▔▔        [ Feed  Play  Call  Nap ]        │
+└───────────────────────────────────────────────────────────────┘
 ```
+
+## What they do
+
+- **Live on the desktop.** A transparent, always-on-top, click-through overlay
+  reads the real taskbar height and the real cursor, so the pets stand on your
+  taskbar and turn their heads to follow your mouse. Clicks land on your apps
+  everywhere except the pets and their dock.
+- **Pet them.** Click or stroke a pet: hearts, blush, a purr, and a name tag
+  with a three-heart mood meter. Mood persists between sessions (and drops just
+  a little while you are away).
+- **Feed them.** The cookie drops where your cursor is and both pets run for
+  it — only one gets it, the other looks appropriately betrayed.
+- **Play with them.** A butterfly drifts around your cursor and they chase and
+  hop after it, then celebrate when playtime ends.
+- **Call them, or let them nap.** The dock and the tray menu have both.
+- **Drag them.** Pick a pet up and it dangles from the cursor, then falls and
+  squashes when you let go.
+- **Self-updates.** The app checks the GitHub release feed after launch and from
+  the tray menu, downloads the signed update in the background, and relaunches
+  into the new version.
+
+The tray icon is the only way in and out — there is no titlebar and no taskbar
+button. Right-click it for feed / play / call / nap / **Check for updates** /
+quit; double-click it to call the pets to your cursor.
+
+## Install
+
+Download `Nemo & Nini_<version>_x64-setup.exe` from
+[Releases](https://github.com/shelby1ex/NINI-and-NEMO-pets/releases/latest) and
+run it. The installer is per-user, so no admin prompt.
+
+The app starts in the notification area. It is a desktop toy, not a background
+service: quit it from the tray when you are done.
 
 ## Develop
 
-Prerequisites: [Rust](https://rustup.rs), [Node.js](https://nodejs.org).
-
-```sh
+```powershell
 npm install
-npm run tauri dev     # vite + cargo, launches the overlay
-npm run tauri build   # production bundle
+npm run tauri dev      # pets overlay + hot reload
+npm run build          # front end only (dist/)
+npm run tauri build    # signed installer + updater artifacts
 ```
 
-On first launch open **Settings → AI engine → Engine update** and press
-**Download** to fetch the opencode runtime — then pick a free model and talk.
+Rust side: `src-tauri/` (overlay, click-through bridge, taskbar/cursor watcher,
+tray, updater wiring). Front end: `pets.html` + `src/pets/app.js` (scene,
+interactions, persistence, update UI) + `src/pets/character.js` (the canvas
+renderer).
 
-## Notes
+## Releases and the updater
 
-- The engine's data, keys and runtime live in the app's data folder
-  (`%APPDATA%\com.nemonini.app`), never in this repository or your projects.
-- `nemo and nini.html` and `src/prototype/mock/index.html` are frozen
-  prototypes kept as a visual reference — don't edit or delete them.
+The updater endpoint is:
+
+```
+https://github.com/shelby1ex/NINI-and-NEMO-pets/releases/latest/download/latest.json
+```
+
+`latest.json` (built and uploaded by the release workflow) plus the
+`.exe.sig` signature of the installer are what running copies download. The
+public key lives in `src-tauri/tauri.conf.json`; the private key is **never**
+committed.
+
+To publish an update:
+
+1. Bump the version in `package.json`, `src-tauri/Cargo.toml` and
+   `src-tauri/tauri.conf.json` (all three must match).
+2. Push a tag: `git tag v0.3.0 && git push origin v0.3.0`.
+3. `.github/workflows/release.yml` builds, signs, and publishes the release —
+   including `latest.json` — on `windows-latest`.
+
+Repository secrets required by the workflow:
+
+| Secret | Value |
+| --- | --- |
+| `TAURI_SIGNING_PRIVATE_KEY` | contents of the private key file |
+| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | the key's password |
+
+Losing the private key or its password means existing installs can no longer
+verify updates. Keep a copy somewhere safe.

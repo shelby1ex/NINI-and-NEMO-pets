@@ -11,15 +11,20 @@ use tauri::{AppHandle, Emitter, Manager};
 pub struct Tray(pub Mutex<Option<TrayIcon>>);
 
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
-    let settings_i = MenuItemBuilder::with_id("settings", "Settings…").build(app)?;
-    let toggle_i = MenuItemBuilder::with_id("toggle", "Send them out / Bring them home").build(app)?;
-    let restart_i = MenuItemBuilder::with_id("restart", "Restart the AI engine").build(app)?;
+    let feed_i = MenuItemBuilder::with_id("feed", "Feed a cookie").build(app)?;
+    let play_i = MenuItemBuilder::with_id("play", "Play with the butterfly").build(app)?;
+    let call_i = MenuItemBuilder::with_id("call", "Call them here").build(app)?;
+    let sleep_i = MenuItemBuilder::with_id("sleep", "Nap / wake up").build(app)?;
+    let update_i = MenuItemBuilder::with_id("update", "Check for updates…").build(app)?;
     let quit_i = MenuItemBuilder::with_id("quit", "Quit Nemo & Nini").build(app)?;
 
     let menu = MenuBuilder::new(app)
-        .item(&settings_i)
-        .item(&toggle_i)
-        .item(&restart_i)
+        .item(&feed_i)
+        .item(&play_i)
+        .item(&call_i)
+        .item(&sleep_i)
+        .separator()
+        .item(&update_i)
         .separator()
         .item(&quit_i)
         .build()?;
@@ -35,11 +40,21 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
 
     let tray = builder
         .on_menu_event(|app, event| match event.id().as_ref() {
-            "settings" => crate::open_settings(app),
-            "toggle" => {
-                let _ = app.emit_to("main", "ui:toggle_out", ());
+            "feed" => {
+                let _ = app.emit_to("main", "pets:feed", ());
             }
-            "restart" => crate::restart_engine(app),
+            "play" => {
+                let _ = app.emit_to("main", "pets:play", ());
+            }
+            "call" => {
+                let _ = app.emit_to("main", "pets:call", ());
+            }
+            "sleep" => {
+                let _ = app.emit_to("main", "pets:sleep", ());
+            }
+            "update" => {
+                let _ = app.emit_to("main", "pets:update", ());
+            }
             "quit" => crate::quit(app),
             _ => {}
         })
@@ -50,7 +65,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
                 ..
             } = event
             {
-                crate::open_settings(tray.app_handle());
+                let _ = tray.app_handle().emit_to("main", "pets:call", ());
             }
         })
         .build(app)?;

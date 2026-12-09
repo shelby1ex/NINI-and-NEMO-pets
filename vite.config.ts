@@ -14,6 +14,7 @@ export default defineConfig(() => ({
   build: {
     rollupOptions: {
       input: {
+        pets: "pets.html",
         main: "index.html",
         settings: "settings.html",
       },

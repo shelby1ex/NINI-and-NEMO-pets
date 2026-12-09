@@ -311,6 +311,8 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(EngineState::new())
         .manage(updater::UpdaterState::new())
         .invoke_handler(tauri::generate_handler![
@@ -390,16 +392,10 @@ pub fn run() {
                 });
             }
 
-            // One long-lived subscription to the engine's event stream.
-            opencode::spawn_event_loop(handle.clone());
-
-            // Bring the AI engine up if the user asked for it.
-            if settings::load(&handle).auto_start {
-                let h = handle.clone();
-                tauri::async_runtime::spawn(async move {
-                    let _ = opencode::start(&h).await;
-                });
-            }
+            // Deep-pets build: the AI engine is not started. The commands and the
+            // settings window stay compiled so nothing else breaks, but a desktop
+            // pet should not spawn a background model server on launch.
+            let _ = &handle;
 
             // Desktop geometry (taskbar + windows) at ~10 Hz.
             let h1 = handle.clone();

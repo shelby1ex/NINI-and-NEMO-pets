@@ -62,7 +62,7 @@ impl Default for Settings {
         Self {
             runtime_path: String::new(),
             port: 0,
-            auto_start: true,
+            auto_start: false,
             model: String::new(),
             agent: String::new(),
             workspace: String::new(),

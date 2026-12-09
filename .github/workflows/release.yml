@@ -1,0 +1,49 @@
+name: Release
+
+# Builds the Windows installer, signs it for the auto-updater, and publishes a
+# GitHub release. The app's updater endpoint points at
+# `releases/latest/download/latest.json`, so publishing here is what ships an
+# update to everyone already running the pets.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - run: npm ci
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "Nemo & Nini v__VERSION__"
+          releaseBody: |
+            Two little desktop pets, now with self-updates.
+
+            - Install once with the `-setup.exe` below.
+            - Running copies update themselves from the tray: **Check for updates…**
+          releaseDraft: false
+          prerelease: false
