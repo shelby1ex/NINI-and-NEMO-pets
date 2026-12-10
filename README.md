@@ -2,18 +2,20 @@
 
 Two tiny companions living on your real Windows desktop. Nemo is a white puppy;
 Nini is pink and keeps a butterfly on her head. They wander along the taskbar,
-sit, nap, look at your cursor, and get petted, fed and played with.
+sit, nap, get petted and fed, play together, and quietly take care of each
+other — all without ever saying a word.
 
 No AI, no chat, no accounts — just pets.
 
 ```
 ┌───────────────────────────────────────────────────────────────┐
+│              ( ⌄ · Nemo · Nini · ⋯ )   ← the island            │
 │  [ your work ]                                                │
 │                                                               │
 │                          🦋                                    │
 │          ☁ Nemo                              ☁ Nini          │
 │  ─────────────────────────────────────────────────           │
-│  ▔▔▔ real taskbar ▔▔▔   [ Treats · Ball · Brush · Trick · … ]  │
+│  ▔▔▔ real taskbar ▔▔▔                                          │
 └───────────────────────────────────────────────────────────────┘
 ```
 
@@ -21,14 +23,19 @@ No AI, no chat, no accounts — just pets.
 
 - **Live on the desktop.** A transparent, always-on-top, click-through overlay
   reads the real taskbar height and the real cursor, so the pets stand on your
-  taskbar and turn their heads to follow your mouse. Clicks land on your apps
-  everywhere except the pets and their dock.
+  taskbar. Clicks land on your apps everywhere except the pets and their island.
+- **Never say a word.** There are no speech bubbles and no sentences. Every
+  feeling is told with the body: a tilt of the head, a hop, a blush, a heart,
+  a slow blink. They look around and at each other instead of staring at your
+  cursor all day.
 - **Pet them.** Click or stroke a pet: hearts, blush, a purr, and a name tag
-  with a three-heart mood meter. Mood persists between sessions (and drops just
-  a little while you are away).
-- **Feed them.** Pick a treat from the dock — cookie, donut or strawberry — and
-  it drops where your cursor is. Each pet has a favourite, and both pets run for
-  it; only one gets it, the other looks appropriately betrayed.
+  with a three-heart mood meter. Double-tap a nose to boop it for a surprised
+  little hop. Mood persists between sessions (and drops just a little while you
+  are away — they are only too happy to see you back).
+- **Feed them from your hand.** Pick a treat from the dock — cookie, donut or
+  strawberry — and it stays in your hand and follows the cursor. Click the pet
+  you want to give it to. Each pet has a favourite treat, and the other one
+  always looks a little betrayed.
 - **Play with them.** A butterfly drifts around your cursor and they chase and
   hop after it, then celebrate when playtime ends.
 - **Throw the ball.** It arcs across the desktop, bounces, and the nearest pet
@@ -41,17 +48,28 @@ No AI, no chat, no accounts — just pets.
   pounce and run after it.
 - **Let them play together.** A **Duo** button (and the occasional quiet
   moment) sends them to meet in the middle to nuzzle, purr and trade hearts.
-- **Call them, or let them nap.** The dock and the tray menu have both.
+- **Kiss, piggyback and cuddle.** Now and then Nini kisses Nemo, or hops onto
+  his head for a ride around the desktop. When she falls asleep first, Nemo
+  wanders over, nuzzles her, and lies down beside her; waking either one wakes
+  both. The tray menu can start a kiss or a ride on demand.
+- **The island.** The pill at the top folds and unfolds with a soft squeeze,
+  and holds two little beds. Drop a pet on the island (or click an empty bed)
+  to tuck it in; click a full bed to let it back out. The island remembers
+  whether it was folded and who was sleeping.
+- **Slip behind your windows.** When a real window or the Start menu covers
+  them, the pets fade away instead of floating on top of your work; the island
+  and the toys do too, and the island peeks back when your pointer comes to the
+  top of the screen.
 - **Drag them.** Pick a pet up and it dangles from the cursor, then falls and
   squashes when you let go. Drop one on a window's title bar to let it ride
-  along on top of that window.
+  along on top of that window, or into the island to tuck it in.
 - **Self-updates.** The app checks the GitHub release feed after launch and from
   the tray menu, downloads the signed update in the background, and relaunches
-  into the new version.
+  into the new version. A tiny wordless ring in the island shows progress.
 
 The tray icon is the only way in and out — there is no titlebar and no taskbar
-button. Right-click it for feed / play / call / nap / **Check for updates** /
-quit; double-click it to call the pets to your cursor.
+button. Right-click it for feed / play / call / kiss / ride / nap /
+**Check for updates** / quit; double-click it to call the pets to your cursor.
 
 ## Install
 

@@ -57,6 +57,8 @@ pub struct DeskDto {
     pub screen_h: f64,
     /// Height of the taskbar sticking up from the bottom, in CSS px. 0 = none.
     pub taskbar_h: f64,
+    /// The Start menu (or its search flyout) is covering the desktop.
+    pub start_open: bool,
     pub windows: Vec<WinDto>,
 }
 
@@ -170,6 +172,88 @@ fn taskbar_height(oy: i32, sh: i32, scale: f64) -> f64 {
     }
 }
 
+/* The Start menu is one of the shell's own windows, which `SKIP_CLASSES` keeps
+   out of the "real app windows" list. Its class changed across Windows 10/11,
+   and the flyout can be titled "Start" or "Search", so probe the foreground
+   window and enumerate the shell candidates instead of trusting one name. */
+fn shell_class(hwnd: HWND) -> String {
+    let mut buf = [0u16; 256];
+    let n = unsafe { GetClassNameW(hwnd, buf.as_mut_ptr(), buf.len() as i32) };
+    String::from_utf16_lossy(&buf[..n.max(0) as usize])
+}
+
+fn is_cloaked(hwnd: HWND) -> bool {
+    let mut cloaked: u32 = 0;
+    unsafe {
+        let _ = DwmGetWindowAttribute(
+            hwnd,
+            DWMWA_CLOAKED as u32,
+            &mut cloaked as *mut u32 as *mut c_void,
+            4,
+        );
+    }
+    cloaked != 0
+}
+
+fn shell_window_shown(hwnd: HWND) -> bool {
+    !hwnd.is_null()
+        && unsafe { IsWindowVisible(hwnd) != 0 && IsIconic(hwnd) == 0 }
+        && !is_cloaked(hwnd)
+}
+
+struct ShellProbe {
+    open: bool,
+}
+
+extern "system" fn shell_proc(hwnd: HWND, lparam: LPARAM) -> i32 {
+    unsafe {
+        let probe = &mut *(lparam as *mut ShellProbe);
+        if !shell_window_shown(hwnd) {
+            return 1;
+        }
+        let cls = shell_class(hwnd);
+        let is_shell = cls == "Windows.UI.Core.CoreWindow"
+            || cls == "XamlExplorerHostIslandWindow"
+            || cls == "TopLevelWindowForOverflowXamlIsland";
+        if !is_shell {
+            return 1;
+        }
+        let tlen = GetWindowTextLengthW(hwnd);
+        if tlen <= 0 {
+            return 1;
+        }
+        let mut tbuf = vec![0u16; (tlen + 1) as usize];
+        let tn = GetWindowTextW(hwnd, tbuf.as_mut_ptr(), tbuf.len() as i32);
+        let title = String::from_utf16_lossy(&tbuf[..tn.max(0) as usize]);
+        if title == "Start" || title == "Search" {
+            probe.open = true;
+            return 0; // stop enumerating
+        }
+        1
+    }
+}
+
+fn start_menu_open() -> bool {
+    // The foreground shell window is the cheapest and most reliable signal.
+    unsafe {
+        let fg = GetForegroundWindow();
+        if shell_window_shown(fg) {
+            let cls = shell_class(fg);
+            if cls == "Windows.UI.Core.CoreWindow"
+                || cls == "XamlExplorerHostIslandWindow"
+                || cls == "TopLevelWindowForOverflowXamlIsland"
+            {
+                return true;
+            }
+        }
+    }
+    let mut probe = ShellProbe { open: false };
+    unsafe {
+        EnumWindows(Some(shell_proc), &mut probe as *mut ShellProbe as isize);
+    }
+    probe.open
+}
+
 /// One full read of the desktop.
 pub fn snapshot(ox: i32, oy: i32, sw: i32, sh: i32, scale: f64) -> DeskDto {
     let mut ctx = Ctx {
@@ -190,6 +274,7 @@ pub fn snapshot(ox: i32, oy: i32, sw: i32, sh: i32, scale: f64) -> DeskDto {
         screen_w: sw as f64 / scale,
         screen_h: sh as f64 / scale,
         taskbar_h: taskbar_height(oy, sh, scale),
+        start_open: start_menu_open(),
         windows: ctx.out,
     }
 }
