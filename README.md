@@ -33,25 +33,28 @@ No AI, no chat, no accounts — just pets.
   little hop. Mood persists between sessions (and drops just a little while you
   are away — they are only too happy to see you back).
 - **Feed them from your hand.** Pick a treat from the dock — cookie, donut or
-  strawberry — and it stays in your hand and follows the cursor. Click the pet
-  you want to give it to. Each pet has a favourite treat, and the other one
-  always looks a little betrayed.
+  strawberry — and it swings in your hand as it follows the cursor. Click the pet
+  you want to give it to and the treat arcs into its mouth. Each pet has a
+  favourite treat, and the other one always looks a little betrayed.
 - **Play with them.** A butterfly drifts around your cursor and they chase and
   hop after it, then celebrate when playtime ends.
-- **Throw the ball.** It arcs across the desktop, bounces, and the nearest pet
-  fetches it, carries it back to your cursor and drops it proudly.
+- **Throw the ball.** It flies with real air drag, bounces, rolls to a stop with
+  a squash on impact, and the nearest pet fetches it, carries it back to your
+  cursor and drops it proudly.
 - **Brush and groom.** A brush follows your cursor; stroke a pet and its fur
   sparkles, hearts float up and its mood climbs.
-- **Ask for a trick.** The pet nearest your cursor spins, dances, bows or
-  stretches on command, with a little applause from its friend.
-- **Chase the dot.** A red laser dot wobbles after your cursor while they
-  pounce and run after it.
-- **Let them play together.** A **Duo** button (and the occasional quiet
-  moment) sends them to meet in the middle to nuzzle, purr and trade hearts.
-- **Kiss, piggyback and cuddle.** Now and then Nini kisses Nemo, or hops onto
-  his head for a ride around the desktop. When she falls asleep first, Nemo
-  wanders over, nuzzles her, and lies down beside her; waking either one wakes
-  both. The tray menu can start a kiss or a ride on demand.
+- **Little shows, unprompted.** Every so often, when the desktop is calm and
+  both are in view, one of them spins, dances, bows or stretches all by itself
+  and the other applauds. There is no button for it.
+- **Chase the dot.** A red laser dot glides after your cursor on a soft spring
+  while they pounce and run after it.
+- **Let them play together.** Every minute or two they meet in the middle on
+  their own: a little circular dance, then a nuzzle with purrs and hearts. All
+  scripted, no button.
+- **Kiss, piggyback and cuddle.** Now and then Nini kisses Nemo (approach,
+  nuzzle, kiss), or hops onto his head for a ride around the desktop. When she
+  falls asleep first, Nemo wanders over, nuzzles her, and lies down beside her;
+  waking either one wakes both. The moments chain into each other naturally.
 - **The island.** The pill at the top folds and unfolds with a soft squeeze,
   and holds two little beds. Drop a pet on the island (or click an empty bed)
   to tuck it in; click a full bed to let it back out. The island remembers
@@ -62,14 +65,15 @@ No AI, no chat, no accounts — just pets.
   top of the screen.
 - **Drag them.** Pick a pet up and it dangles from the cursor, then falls and
   squashes when you let go. Drop one on a window's title bar to let it ride
-  along on top of that window, or into the island to tuck it in.
+  along on top of that window — it now stays glued when you drag the window and
+  moves with it at the full frame rate — or into the island to tuck it in.
 - **Self-updates.** The app checks the GitHub release feed after launch and from
   the tray menu, downloads the signed update in the background, and relaunches
   into the new version. A tiny wordless ring in the island shows progress.
 
 The tray icon is the only way in and out — there is no titlebar and no taskbar
-button. Right-click it for feed / play / call / kiss / ride / nap /
-**Check for updates** / quit; double-click it to call the pets to your cursor.
+button. Right-click it for feed / play / call / nap / **Check for updates** /
+quit; double-click it to call the pets to your cursor.
 
 ## Install
 

@@ -233,7 +233,7 @@ extern "system" fn shell_proc(hwnd: HWND, lparam: LPARAM) -> i32 {
     }
 }
 
-fn start_menu_open() -> bool {
+pub fn start_menu_open() -> bool {
     // The foreground shell window is the cheapest and most reliable signal.
     unsafe {
         let fg = GetForegroundWindow();
@@ -255,7 +255,7 @@ fn start_menu_open() -> bool {
 }
 
 /// One full read of the desktop.
-pub fn snapshot(ox: i32, oy: i32, sw: i32, sh: i32, scale: f64) -> DeskDto {
+pub fn snapshot(ox: i32, oy: i32, sw: i32, sh: i32, scale: f64, start_open: bool) -> DeskDto {
     let mut ctx = Ctx {
         out: Vec::with_capacity(32),
         pid: std::process::id(),
@@ -274,7 +274,7 @@ pub fn snapshot(ox: i32, oy: i32, sw: i32, sh: i32, scale: f64) -> DeskDto {
         screen_w: sw as f64 / scale,
         screen_h: sh as f64 / scale,
         taskbar_h: taskbar_height(oy, sh, scale),
-        start_open: start_menu_open(),
+        start_open,
         windows: ctx.out,
     }
 }

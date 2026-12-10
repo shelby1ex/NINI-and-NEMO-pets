@@ -14,8 +14,6 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let feed_i = MenuItemBuilder::with_id("feed", "Feed a cookie").build(app)?;
     let play_i = MenuItemBuilder::with_id("play", "Play with the butterfly").build(app)?;
     let call_i = MenuItemBuilder::with_id("call", "Call them here").build(app)?;
-    let kiss_i = MenuItemBuilder::with_id("kiss", "Nini kisses Nemo").build(app)?;
-    let ride_i = MenuItemBuilder::with_id("ride", "Nini rides on Nemo").build(app)?;
     let sleep_i = MenuItemBuilder::with_id("sleep", "Nap / wake up").build(app)?;
     let update_i = MenuItemBuilder::with_id("update", "Check for updates…").build(app)?;
     let quit_i = MenuItemBuilder::with_id("quit", "Quit Nemo & Nini").build(app)?;
@@ -24,8 +22,6 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         .item(&feed_i)
         .item(&play_i)
         .item(&call_i)
-        .item(&kiss_i)
-        .item(&ride_i)
         .item(&sleep_i)
         .separator()
         .item(&update_i)
@@ -52,12 +48,6 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
             }
             "call" => {
                 let _ = app.emit_to("main", "pets:call", ());
-            }
-            "kiss" => {
-                let _ = app.emit_to("main", "pets:kiss", ());
-            }
-            "ride" => {
-                let _ = app.emit_to("main", "pets:ride", ());
             }
             "sleep" => {
                 let _ = app.emit_to("main", "pets:sleep", ());

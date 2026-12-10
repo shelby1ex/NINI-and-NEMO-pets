@@ -35,7 +35,10 @@ const WALK = 54;                     // px/s
 const RUN = 165;
 const TROT = 112;
 const ACC = 520;
-const HEAD_REST = 64;                // Nini's feet on top of Nemo's head
+/* The renderer draws a soft body whose top sits ~44 px above the feet (measured
+   from its own geometry: R = SIZE * .3, ry = R * .88, feet at FOOT). Using that
+   real number makes Nini rest on Nemo's head instead of hovering above it. */
+const HEAD_REST = 44;
 
 let W = window.innerWidth;
 let H = window.innerHeight;
@@ -60,15 +63,18 @@ let callX = 0, callUntil = 0;
 let ball = null;                     // { x, y, vx, vy, el, held, t0 }
 let dot = null;                      // { x, y, el, t0, until }
 let brushing = false;                // brush follows the cursor
-let duo = null;                      // { until, auto }
-let nextDuo = NOW() + 95_000;        // when the two may play on their own
+let duo = null;                      // { phase, t0, until, midX, auto }
+let nextDuo = NOW() + 75_000;        // when the two may play on their own
+let nextTrick = NOW() + 38_000;      // when one of them shows off on its own
 
 let held = null;                     // { kind, el, t } — treat in your hand
+let treatFly = null;                 // a treat arcing into a pet's mouth
+let treatTilt = 0;                   // swing of the held treat
 let kiss = null;                     // { phase, t0, auto, bump }
 let ride = null;                     // { phase, t0, until, auto }
 let cuddle = null;                   // { phase, side, t0 }
-let nextKiss = NOW() + 95_000;
-let nextRide = NOW() + 140_000;
+let nextKiss = NOW() + 60_000;
+let nextRide = NOW() + 120_000;
 
 const nemo = makePet("nemo");
 const nini = makePet("nini");
@@ -367,7 +373,18 @@ function clearActivities(except) {
 function placeTreat() {
   if (!held) return;
   held.el.style.transform =
-    `translate3d(${cursor.x.toFixed(2)}px,${(cursor.y - 8).toFixed(2)}px,0) translate(-50%,-100%)`;
+    `translate3d(${cursor.x.toFixed(2)}px,${(cursor.y - 8).toFixed(2)}px,0) translate(-50%,-100%) rotate(${treatTilt.toFixed(2)}deg)`;
+}
+
+/* The treat is held, not glued: it follows the cursor exactly (the bridge now
+   reports it at 125 Hz) but swings a little with your hand. */
+function tickTreat(dt) {
+  if (!held) return;
+  const travel = cursor.x - (held.px ?? cursor.x);
+  held.px = cursor.x;
+  const target = clamp(travel * 0.55, -13, 13);
+  treatTilt = lerp(treatTilt, target, 1 - Math.pow(0.0001, dt));
+  placeTreat();
 }
 
 function holdTreat(kind) {
@@ -376,11 +393,13 @@ function holdTreat(kind) {
   clearActivities("food");
   const k = kind in TREATS ? kind : "cookie";
   if (held) cancelTreat(true);
+  if (treatFly) { treatFly.el.hidden = true; treatFly = null; }
   cookieEl.dataset.kind = k;
   cookieEl.hidden = false;
   cookieEl.classList.remove("eaten", "occluded");
   cookieEl.classList.add("held");
-  held = { kind: k, el: cookieEl, t: NOW() };
+  held = { kind: k, el: cookieEl, t: NOW(), px: cursor.x };
+  treatTilt = 0;
   placeTreat();
   document.body.classList.add("holding");
   Snd.play("blip");
@@ -401,17 +420,29 @@ function cancelTreat(silent) {
   paintDock();
 }
 
+/* A click is a bite: the treat arcs from your hand to the pet's mouth, then the
+   pet squashes and the hearts arrive. */
 function giveTreat(p) {
   if (!held) return;
   const kind = held.kind;
   const el = held.el;
   held = null;
   document.body.classList.remove("holding");
-  el.hidden = true;
   el.classList.remove("held");
   for (const q of PETS) q.el.classList.remove("want");
-
   wakePet(p);
+  const top = p.feetY - FOOT - p.hopY;
+  treatFly = {
+    el, pet: p, kind,
+    x0: cursor.x, y0: cursor.y - 8,
+    x1: p.x + p.face * 10, y1: top + BODY + 4,
+    t0: NOW(), dur: 280,
+  };
+  Snd.play("blip");
+  paintDock();
+}
+
+function eatTreat(p, kind) {
   const fav = FAVE[p.id] === kind;
   p.bot.squash();
   p.bot.emote(fav ? "love" : "happy", 1900, true);
@@ -493,7 +524,7 @@ function throwBall() {
     x, y,
     vx: (Math.random() < 0.5 ? -1 : 1) * (170 + Math.random() * 90),
     vy: -80 - Math.random() * 120,
-    el, held: null, t0: NOW(),
+    el, held: null, t0: NOW(), sq: 0, rot: 0,
   };
   Snd.play("pop");
   paintDock();
@@ -593,23 +624,13 @@ function stopChase(silent) {
 }
 
 /* ── tricks ───────────────────────────────────────────────────────────── */
-function doTrick() {
-  lastInteract = NOW();
-  wakeAll();
-  if (sleeping) setSleeping(false);
-  clearActivities("trick");
-  const awake = PETS.filter((p) => !p.home && !p.asleep && !p.carried);
-  if (!awake.length) return;
-  const p = awake.reduce((a, b) => {
-    const da = Math.hypot(cursor.x - a.x, cursor.y - (a.feetY - FOOT + BODY));
-    const db = Math.hypot(cursor.x - b.x, cursor.y - (b.feetY - FOOT + BODY));
-    return db < da ? b : a;
-  });
-  p.trick = { until: NOW() + 2200 };
+function doTrickFor(p) {
+  if (!p || p.home || p.asleep || p.carried) return false;
+  p.trick = { until: NOW() + 2700 };
   p.winId = null;
   p.vx = 0;
   p.bot.tg.sit = 0;
-  const kind = Math.floor(Math.random() * 4);
+  const kind = Math.floor(Math.random() * 5);
   if (kind === 0) {
     p.bot.roll(1250, 1);
     p.bot.emote("proud", 1700, true);
@@ -621,19 +642,37 @@ function doTrick() {
   } else if (kind === 2) {
     p.bot.anim("tilt", [[0.2, 260, E.out], [0.2, 900, E.lin], [0, 320, E.inOut]]);
     p.bot.emote("wink", 1600, true);
-  } else {
+  } else if (kind === 3) {
     p.bot.anim("stretch", [[0.18, 220, E.out], [0.18, 800, E.lin], [0, 280, E.inOut]]);
     p.bot.emote("proud", 1600, true);
+  } else {
+    /* a little bow, then up again */
+    p.bot.anim("tilt", [[0.3, 260, E.out], [0.3, 700, E.lin], [0, 340, E.back]]);
+    p.bot.anim("sy", [[0.88, 240, E.out], [0.88, 600, E.lin], [1, 320, E.back]]);
+    p.bot.emote("proud", 1800, true);
   }
   p.bot.emit("spark", 4);
   Snd.play("proud");
   const other = p === nemo ? nini : nemo;
-  if (!other.home) {
+  if (!other.home && !other.asleep) {
     other.bot.emote("happy", 1400, true);
     other.bot.emit("heart", 1);
     other.mood = clamp(other.mood + 0.02, 0, 1);
   }
   paintDock();
+  return true;
+}
+
+/* No button: every so often, when the desktop is calm and they are in view,
+   one of them shows off on its own and the other applauds. */
+function autoTrick(now) {
+  if (sleeping || cuddle || kiss || ride || duo) return;
+  if (toy || ball || dot || brushing || held || now < callUntil) return;
+  const cand = PETS.filter((p) => !p.home && !p.asleep && !p.carried && !p.trick && now > p.petUntil);
+  const visible = cand.filter((p) => !coveredAt(p.x, p.feetY - FOOT + BODY));
+  if (!visible.length) return;
+  const p = visible[Math.floor(Math.random() * visible.length)];
+  if (doTrickFor(p)) nextTrick = now + 50_000 + Math.random() * 55_000;
 }
 
 /* ── the two of them playing together ─────────────────────────────────── */
@@ -643,14 +682,39 @@ function startDuo(auto) {
   if (!auto) { wakeAll(); releaseHome(); if (sleeping) setSleeping(false); }
   if (nemo.home || nini.home) return;
   clearActivities("duo");
-  for (const p of PETS) { p.winId = null; p.called = false; p.duoMeet = false; }
-  duo = { until: NOW() + 9000, auto: !!auto };
+  for (const p of PETS) { p.winId = null; p.called = false; p.duoMeet = false; p.nextNuzzle = 0; }
+  duo = {
+    phase: "meet", t0: NOW(), until: NOW() + 14_000,
+    midX: clamp((nemo.x + nini.x) / 2, MARGIN + 70, W - MARGIN - 70),
+    auto: !!auto,
+  };
   Snd.play("purr");
   paintDock();
 }
 
+/* A tiny three-act play: meet in the middle, dance around each other, nuzzle. */
+function duoTick(now) {
+  if (!duo) return;
+  const age = now - duo.t0;
+  if (now > duo.until) { endDuo(false); return; }
+  if (duo.phase === "meet" && age > 2600) {
+    duo.phase = "dance";
+    duo.t0 = now;
+    for (const p of PETS) { p.duoMeet = false; p.bot.emote("happy", 900, true); }
+    Snd.play("peek");
+  } else if (duo.phase === "dance" && age > 4800) {
+    duo.phase = "nuzzle";
+    duo.t0 = now;
+    for (const p of PETS) { p.bot.emote("love", 1400, true); p.bot.emit("heart", 2); }
+    Snd.play("love");
+  } else if (duo.phase === "nuzzle" && age > 3200) {
+    endDuo(false);
+  }
+}
+
 function endDuo(silent) {
   if (!duo) return;
+  const wasAuto = duo.auto;
   duo = null;
   for (const p of PETS) {
     p.duoMeet = false;
@@ -661,7 +725,8 @@ function endDuo(silent) {
     }
   }
   if (!silent) Snd.play("love");
-  nextDuo = NOW() + 110_000 + Math.random() * 90_000;
+  nextDuo = NOW() + 85_000 + Math.random() * 70_000;
+  if (!silent && wasAuto && Math.random() < 0.4) nextKiss = NOW() + 4500 + Math.random() * 3000;
   save();
   paintDock();
 }
@@ -724,7 +789,8 @@ function endKiss(silent) {
     Snd.play("love");
     save();
   }
-  nextKiss = NOW() + 150_000 + Math.random() * 120_000;
+  nextKiss = NOW() + 120_000 + Math.random() * 90_000;
+  if (!silent && Math.random() < 0.5) nextRide = NOW() + 1600 + Math.random() * 1000;
   paintDock();
 }
 
@@ -765,7 +831,8 @@ function endRide(silent) {
     Snd.play("love");
     save();
   }
-  nextRide = NOW() + 190_000 + Math.random() * 130_000;
+  nextRide = NOW() + 150_000 + Math.random() * 110_000;
+  if (!silent && Math.random() < 0.65) nextDuo = NOW() + 2200 + Math.random() * 1400;
   paintDock();
 }
 
@@ -776,7 +843,7 @@ function kissTick(p, now) {
     if (p === nini) {
       nini.face = nemo.x > nini.x ? 1 : -1;
       if (Math.abs(nini.x - nemo.x) < 44) {
-        kiss.phase = "kiss";
+        kiss.phase = "nuzzle";
         kiss.t0 = now;
         nini.vx = 0;
         nemo.vx = 0;
@@ -784,20 +851,30 @@ function kissTick(p, now) {
         nemo.face = nini.x > nemo.x ? 1 : -1;
         for (const q of PETS) {
           q.bot.tg.sit = 0;
-          q.bot.emote("love", 1800, true);
-          q.bot.emit("heart", 3);
+          q.bot.emote("love", 1200, true);
+          q.bot.emit("heart", 2);
         }
-        nini.hopV = 190;
-        Snd.play("love");
+        Snd.play("purr");
       }
     } else {
       nemo.face = nini.x > nemo.x ? 1 : -1;
       nemo.vx = 0;
     }
-  } else if (kiss.phase === "kiss") {
-    if (p === nini) nini.face = nemo.x > nini.x ? 1 : -1;
-    if (p === nemo) nemo.face = nini.x > nemo.x ? 1 : -1;
-    if (!kiss.bump && now - kiss.t0 > 760) {
+  } else if (kiss.phase === "nuzzle") {
+    nini.face = nemo.x > nini.x ? 1 : -1;
+    nemo.face = nini.x > nemo.x ? 1 : -1;
+    if (now - kiss.t0 > 650) {
+      kiss.phase = "kiss";
+      kiss.t0 = now;
+      kiss.bump = false;
+      for (const q of PETS) { q.bot.emote("love", 1600, true); q.bot.emit("heart", 2); }
+      nini.hopV = 190;
+      Snd.play("love");
+    }
+  } else {
+    nini.face = nemo.x > nini.x ? 1 : -1;
+    nemo.face = nini.x > nemo.x ? 1 : -1;
+    if (!kiss.bump && now - kiss.t0 > 620) {
       kiss.bump = true;
       nini.bot.emit("heart", 3);
       nemo.bot.emit("heart", 3);
@@ -805,7 +882,7 @@ function kissTick(p, now) {
       nemo.bot.emote("love", 1400, true);
       Snd.play("purr");
     }
-    if (now - kiss.t0 > 2300) endKiss(false);
+    if (now - kiss.t0 > 1900) endKiss(false);
   }
 }
 
@@ -817,21 +894,24 @@ function rideTick(p, now) {
       ride.phase = "hop";
       ride.t0 = now;
       nini.vx = 0;
-      nini.hopV = 440;
+      nini.hopV = 470;
       nemo.vx = 0;
       nemo.bot.emote("surprised", 700, true);
       Snd.play("pop");
     }
   } else if (ride.phase === "hop") {
-    if (now - ride.t0 > 300) {
+    if (now - ride.t0 > 200) {
       ride.phase = "ride";
       ride.until = now + 11_000 + Math.random() * 7000;
       nini.riding = true;
       nini.hopY = 0;
       nini.vy = 0;
+      nini.bot.squash();
+      nemo.bot.squash();
       nini.bot.emote("happy", 1800, true);
       nemo.bot.emote("proud", 1600, true);
       nini.bot.emit("heart", 2);
+      Snd.play("slap");
       Snd.play("love");
     }
   } else if (ride.phase === "ride") {
@@ -1117,20 +1197,40 @@ function think(p, now, dt) {
   } else if (duo) {
     mode = "duo";
     const other = p === nemo ? nini : nemo;
-    const mid = (p.x + other.x) / 2;
-    target = p.id === "nemo" ? mid - 30 : mid + 30;
-    if (Math.abs(p.x - target) < 16) {
+    if (duo.phase === "meet") {
+      target = p.id === "nemo" ? duo.midX - 34 : duo.midX + 34;
+      if (Math.abs(p.x - target) < 16) {
+        p.duoMeet = true;
+        p.face = p.x < other.x ? 1 : -1;
+        p.vx = 0;
+      } else p.duoMeet = false;
+    } else if (duo.phase === "dance") {
+      /* they swing past each other, a happy little orbit */
+      const dir = p.id === "nemo" ? 1 : -1;
+      target = duo.midX + Math.sin((now - duo.t0) / 430) * 52 * dir;
       p.duoMeet = true;
       p.face = p.x < other.x ? 1 : -1;
-      p.vx = 0;
       if (now > (p.nextNuzzle || 0)) {
-        p.nextNuzzle = now + 1300 + Math.random() * 900;
-        p.bot.emote("love", 1300, true);
-        p.bot.emit("heart", 1);
-        Snd.play("purr");
-        p.mood = clamp(p.mood + 0.02, 0, 1);
+        p.nextNuzzle = now + 1100 + Math.random() * 700;
+        p.bot.emote("happy", 900, true);
+        p.bot.emit("spark", 1);
       }
-    } else p.duoMeet = false;
+    } else {
+      /* nuzzle: they lean together and share a few hearts */
+      target = duo.midX + (p.id === "nemo" ? -20 : 20);
+      if (Math.abs(p.x - target) < 18) {
+        p.duoMeet = true;
+        p.face = p.x < other.x ? 1 : -1;
+        p.vx = 0;
+        if (now > (p.nextNuzzle || 0)) {
+          p.nextNuzzle = now + 1300 + Math.random() * 900;
+          p.bot.emote("love", 1300, true);
+          p.bot.emit("heart", 1);
+          Snd.play("purr");
+          p.mood = clamp(p.mood + 0.02, 0, 1);
+        }
+      } else p.duoMeet = false;
+    }
   } else if (toy) {
     mode = "play";
     target = toy.x + (p.id === "nini" ? 44 : -44);
@@ -1160,6 +1260,7 @@ function think(p, now, dt) {
   const wantV = (mode === "pet" || mode === "look" || mode === "treat" ||
     mode === "kiss" && kiss && kiss.phase === "kiss" ||
     mode === "ridewait" || mode === "cuddle" && cuddle && cuddle.phase === "nuzzle" ||
+    mode === "duo" && duo && duo.phase === "nuzzle" && Math.abs(dist) < 22 ||
     Math.abs(dist) < 7)
     ? 0
     : Math.sign(dist) * Math.min(speed, Math.abs(dist) * 3);
@@ -1293,8 +1394,6 @@ function paintDock() {
     else if (act === "ball") on = !!ball;
     else if (act === "chase") on = !!dot;
     else if (act === "brush") on = brushing;
-    else if (act === "duo") on = !!duo;
-    else if (act === "trick") on = PETS.some((p) => !!p.trick);
     else if (act === "treats") on = !!held || treatsEl.classList.contains("on");
     b.classList.toggle("on", on);
   });
@@ -1410,9 +1509,7 @@ dock.addEventListener("click", (e) => {
   else if (act === "play") startPlay();
   else if (act === "ball") throwBall();
   else if (act === "brush") toggleBrush();
-  else if (act === "trick") doTrick();
   else if (act === "chase") toggleChase();
-  else if (act === "duo") startDuo(false);
   else if (act === "call") callPets();
   else if (act === "sleep") setSleeping(!sleeping);
   Snd.play("blip");
@@ -1500,7 +1597,6 @@ for (const p of PETS) {
 window.addEventListener("pointermove", (e) => {
   cursor.x = e.clientX; cursor.y = e.clientY;
   lastX = cursor.x; lastY = cursor.y; known = true;
-  placeTreat();
   refreshTreatTarget();
   report(false);
   if (!press) return;
@@ -1641,9 +1737,25 @@ if (TAU && TAU.event) {
       if (held) cancelTreat(true);
       if (brushing) endBrush(true);
     }
-    allWins = (Array.isArray(d.windows) ? d.windows : []).filter(
+    const fresh = (Array.isArray(d.windows) ? d.windows : []).filter(
       (w) => !w.minimized && w.w > 140 && w.h > 90 && w.title !== "Nemo & Nini",
     );
+    /* Carry perched pets by the exact distance their window moved, so a
+       dragged window never leaves them behind. */
+    const before = new Map(wins.map((w) => [w.id, w]));
+    for (const w of fresh) {
+      const old = before.get(w.id);
+      if (!old) continue;
+      const dx = w.x - old.x, dy = w.y - old.y;
+      if (!dx && !dy) continue;
+      for (const p of PETS) {
+        if (p.winId !== w.id || p.carried) continue;
+        p.x = clamp(p.x + dx, MARGIN, W - MARGIN);
+        p.feetY += dy;
+        p.goalX = clamp(p.goalX + dx, MARGIN, W - MARGIN);
+      }
+    }
+    allWins = fresh;
     wins = allWins.filter((w) => w.y > 2);
   });
   TAU.event.listen("desktop:cursor", (e) => {
@@ -1711,20 +1823,31 @@ function frame(now) {
     } else {
       const floor = groundY() - 10;
       ball.vy += 2300 * dt;
+      ball.vx *= Math.pow(0.55, dt);        // air drag
+      ball.vy *= Math.pow(0.85, dt);
       ball.x += ball.vx * dt;
       ball.y += ball.vy * dt;
       if (ball.y > floor) {
         ball.y = floor;
-        ball.vy *= -0.42;
-        ball.vx *= 0.86;
-        if (Math.abs(ball.vy) < 70) ball.vy = 0;
-        if (Math.abs(ball.vx) < 14) ball.vx = 0;
+        if (ball.vy > 220) { ball.sq = clamp(ball.vy / 1800, 0, 0.42); Snd.play("slap"); }
+        ball.vy *= -0.5;
+        ball.vx *= 0.9;
+        if (Math.abs(ball.vy) < 80) ball.vy = 0;
       }
-      if (ball.x < MARGIN) { ball.x = MARGIN; ball.vx = Math.abs(ball.vx) * 0.7; }
-      if (ball.x > W - MARGIN) { ball.x = W - MARGIN; ball.vx = -Math.abs(ball.vx) * 0.7; }
+      if (ball.y >= floor - 1) {
+        ball.vx *= Math.pow(0.22, dt);      // rolling friction
+        if (Math.abs(ball.vx) < 12) ball.vx = 0;
+      }
+      if (ball.x < MARGIN) { ball.x = MARGIN; ball.vx = Math.abs(ball.vx) * 0.72; }
+      if (ball.x > W - MARGIN) { ball.x = W - MARGIN; ball.vx = -Math.abs(ball.vx) * 0.72; }
       if (ball.y < 4) { ball.y = 4; ball.vy = Math.abs(ball.vy) * 0.5; }
+      /* squash on impact springs back; the ball rolls as it travels */
+      ball.sq = lerp(ball.sq || 0, 0, 1 - Math.pow(0.00002, dt));
+      ball.rot = (ball.rot || 0) + ball.vx * dt / 9;
+      const sq = ball.sq || 0;
       ball.el.style.transform =
-        `translate3d(${ball.x.toFixed(2)}px,${ball.y.toFixed(2)}px,0) translate(-50%,-50%)`;
+        `translate3d(${ball.x.toFixed(2)}px,${ball.y.toFixed(2)}px,0) translate(-50%,-50%) ` +
+        `rotate(${ball.rot.toFixed(1)}deg) scale(${(1 + sq).toFixed(3)},${(1 - sq).toFixed(3)})`;
       if (now - ball.t0 > 25_000) stopBall(false);
     }
     ball.el.classList.toggle("occluded", !ball.held && coveredAt(ball.x, ball.y));
@@ -1741,29 +1864,57 @@ function frame(now) {
     }
   }
 
-  /* the laser dot slides after the cursor with a little wobble */
+  /* the laser dot follows the cursor on a soft spring: quick, but with a
+     gentle glide and a hint of wobble instead of frame-quantised lag */
   if (dot) {
     const t = (now - dot.t0) / 1000;
-    dot.x = lerp(dot.x, clamp(cursor.x + Math.sin(t * 1.7) * 150, MARGIN, W - MARGIN), 1 - Math.pow(0.25, dt));
-    dot.y = lerp(dot.y, clamp(cursor.y + Math.cos(t * 1.3) * 70, 90, groundY() - 30), 1 - Math.pow(0.25, dt));
+    const tx = clamp(cursor.x + Math.sin(t * 1.7) * 90, MARGIN, W - MARGIN);
+    const ty = clamp(cursor.y + Math.cos(t * 1.3) * 48, 90, groundY() - 30);
+    dot.vx = (dot.vx || 0) + (tx - dot.x) * 300 * dt;
+    dot.vy = (dot.vy || 0) + (ty - dot.y) * 300 * dt;
+    const damp = Math.pow(0.0009, dt);
+    dot.vx *= damp;
+    dot.vy *= damp;
+    dot.x += dot.vx * dt;
+    dot.y += dot.vy * dt;
     dot.el.style.transform =
       `translate3d(${dot.x.toFixed(2)}px,${dot.y.toFixed(2)}px,0) translate(-50%,-50%)`;
     dot.el.classList.toggle("occluded", coveredAt(dot.x, dot.y));
     if (now > dot.until) stopChase(false);
   }
 
-  /* the treat in your hand rides the cursor */
+  /* the treat in your hand rides the cursor; a bitten treat arcs to the mouth */
   if (held) {
-    placeTreat();
+    tickTreat(dt);
     if (now - held.t > 30_000) cancelTreat(false);
   }
+  if (treatFly) {
+    const f = treatFly;
+    const u = clamp((now - f.t0) / f.dur, 0, 1);
+    const e = u * u * (3 - 2 * u);
+    const x1 = f.pet.x + f.pet.face * 10;
+    const y1 = f.pet.feetY - FOOT - f.pet.hopY + BODY + 4;
+    const x = lerp(f.x0, x1, e);
+    const y = lerp(f.y0, y1, e) - Math.sin(u * Math.PI) * 48;
+    f.el.style.transform =
+      `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) translate(-50%,-100%) rotate(${(u * 240).toFixed(1)}deg)`;
+    if (u >= 1) {
+      f.el.hidden = true;
+      f.el.classList.remove("held");
+      eatTreat(f.pet, f.kind);
+      treatFly = null;
+    }
+  }
 
-  /* pet-to-pet play: starts on its own now and then, and ends quietly */
-  if (duo && now > duo.until) endDuo(false);
+  /* pet-to-pet play runs its own little script */
+  if (duo) duoTick(now);
 
   /* affection, only when the two of them are out in the open */
   if (now > nextKiss && canAffection(now)) startKiss(true);
   else if (now > nextRide && canAffection(now)) startRide(true);
+
+  /* and now and then one of them shows off all by itself */
+  if (now > nextTrick) autoTrick(now);
 
   if (!duo && now > nextDuo && !toy && !ball && !held && !dot && !brushing && !sleeping &&
       !kiss && !ride && now > callUntil &&
@@ -1803,6 +1954,17 @@ Snd.lib.purr = function () {
 };
 
 /* ── boot ─────────────────────────────────────────────────────────────── */
+/* A tiny opt-in state probe for the headless checks (never active in the app). */
+if (location.search.includes("debug")) {
+  window.__petsDebug = () => ({
+    duo: duo && duo.phase,
+    kiss: kiss && kiss.phase,
+    ride: ride && ride.phase,
+    trick: PETS.filter((p) => p.trick).map((p) => p.id),
+    flyingTreat: !!treatFly,
+    riding: nini.riding,
+  });
+}
 load();
 layout();
 paintDock();

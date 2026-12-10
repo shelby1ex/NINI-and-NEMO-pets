@@ -397,23 +397,48 @@ pub fn run() {
             // pet should not spawn a background model server on launch.
             let _ = &handle;
 
-            // Desktop geometry (taskbar + windows) at ~10 Hz.
+            // Desktop geometry (taskbar + windows + occlusion) at ~60 Hz, so a
+            // pet perched on a window is carried smoothly when you drag it. The
+            // Start-menu probe is heavier, so it only runs every sixth tick.
             let h1 = handle.clone();
-            std::thread::spawn(move || loop {
-                let (ox, oy, sw, sh, scale) = monitor_info(&h1);
-                let dto = desktop::snapshot(ox, oy, sw, sh, scale);
-                let _ = h1.emit("desktop:update", &dto);
-                std::thread::sleep(Duration::from_millis(100));
+            std::thread::spawn(move || {
+                let mut mon = monitor_info(&h1);
+                let mut mon_at = Instant::now();
+                let mut start_open = false;
+                let mut tick: u32 = 0;
+                loop {
+                    if mon_at.elapsed() >= Duration::from_millis(1000) {
+                        mon = monitor_info(&h1);
+                        mon_at = Instant::now();
+                    }
+                    if tick % 6 == 0 {
+                        start_open = desktop::start_menu_open();
+                    }
+                    tick = tick.wrapping_add(1);
+                    let (ox, oy, sw, sh, scale) = mon;
+                    let dto = desktop::snapshot(ox, oy, sw, sh, scale, start_open);
+                    let _ = h1.emit("desktop:update", &dto);
+                    std::thread::sleep(Duration::from_millis(16));
+                }
             });
 
-            // Cursor at ~33 Hz, so hover / click-through feels live.
+            // Cursor at ~125 Hz, so the laser dot, the treat in your hand and
+            // hover / click-through all stay live and silky.
             let h2 = handle.clone();
-            std::thread::spawn(move || loop {
-                let (ox, oy, _, _, scale) = monitor_info(&h2);
-                if let Some((x, y)) = desktop::cursor(ox, oy, scale) {
-                    let _ = h2.emit("desktop:cursor", serde_json::json!({ "x": x, "y": y }));
+            std::thread::spawn(move || {
+                let mut mon = monitor_info(&h2);
+                let mut mon_at = Instant::now();
+                loop {
+                    if mon_at.elapsed() >= Duration::from_millis(1000) {
+                        mon = monitor_info(&h2);
+                        mon_at = Instant::now();
+                    }
+                    let (ox, oy, _, _, scale) = mon;
+                    if let Some((x, y)) = desktop::cursor(ox, oy, scale) {
+                        let _ = h2.emit("desktop:cursor", serde_json::json!({ "x": x, "y": y }));
+                    }
+                    std::thread::sleep(Duration::from_millis(8));
                 }
-                std::thread::sleep(Duration::from_millis(30));
             });
 
             Ok(())
