@@ -59,6 +59,12 @@ No AI, no chat, no accounts — just pets.
   and holds two little beds. Drop a pet on the island (or click an empty bed)
   to tuck it in; click a full bed to let it back out. The island remembers
   whether it was folded and who was sleeping.
+- **Dress them up.** The **Style** button opens a wardrobe right in the island:
+  per-pet tabs, a live preview, and swatches/chips for fur colour, patterns,
+  outfits (tee, hoodie, dress, vest, PJs), eye style and colour, mouth, hats
+  (beanie, crown, flower, bow) and neck accessories (collar, scarf, bow tie,
+  bell). Their looks are remembered between launches, and a hat tucks Nini's
+  butterfly away for the moment.
 - **Slip behind your windows.** When a real window or the Start menu covers
   them, the pets fade away instead of floating on top of your work; the island
   and the toys do too, and the island peeks back when your pointer comes to the

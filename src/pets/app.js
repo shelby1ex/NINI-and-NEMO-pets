@@ -92,6 +92,194 @@ const slotEls = {
   nemo: document.getElementById("slot-nemo"),
   nini: document.getElementById("slot-nini"),
 };
+const wardrobeEl = document.getElementById("wardrobe");
+const wdBodyEl = document.getElementById("wd-body");
+const wdTabs = wardrobeEl ? [...wardrobeEl.querySelectorAll("[data-look-tab]")] : [];
+
+/* ── looks: the wardrobe ───────────────────────────────────────────────
+ * Roblox-style dress-up, one profile per pet. Every field is optional and a
+ * blank colour means "their own": Nemo keeps his white-grey coat and Nini her
+ * pink one, and Nini keeps her little cat smile. */
+const LOOK_DEFAULTS = {
+  nemo: { fur: "", pattern: "plain", clothes: "none", cloth: "", eyes: "natural", eyeInk: "", mouth: "none", hat: "none", hatCol: "", neck: "none", neckCol: "" },
+  nini: { fur: "", pattern: "plain", clothes: "none", cloth: "", eyes: "natural", eyeInk: "", mouth: "cat", hat: "none", hatCol: "", neck: "none", neckCol: "" },
+};
+const looks = {
+  nemo: { ...LOOK_DEFAULTS.nemo },
+  nini: { ...LOOK_DEFAULTS.nini },
+};
+const LOOK_VALUES = {
+  pattern: ["plain", "spots", "stripes", "heart"],
+  clothes: ["none", "tee", "hoodie", "dress", "vest", "pjs"],
+  eyes: ["natural", "sparkle", "big", "sleepy", "happy", "dot"],
+  mouth: ["none", "smile", "cat", "open", "tongue", "tiny"],
+  hat: ["none", "beanie", "crown", "flower", "bow"],
+  neck: ["none", "collar", "scarf", "bowtie", "bell"],
+};
+const LOOK_COLS = ["fur", "cloth", "eyeInk", "hatCol", "neckCol"];
+const HEX = /^#[0-9a-f]{6}$/i;
+
+let wardrobeOpen = false;
+let wardrobeTab = "nemo";
+let previewBot = null;
+
+function cleanLook(id, src) {
+  const dst = { ...LOOK_DEFAULTS[id] };
+  if (!src || typeof src !== "object") return dst;
+  for (const k of Object.keys(dst)) {
+    const v = src[k];
+    if (typeof v !== "string") continue;
+    if (LOOK_COLS.includes(k)) { if (v === "" || HEX.test(v)) dst[k] = v; }
+    else if (LOOK_VALUES[k] && LOOK_VALUES[k].includes(v)) dst[k] = v;
+  }
+  return dst;
+}
+
+function applyLook(id) {
+  const p = id === "nemo" ? nemo : nini;
+  if (!p) return;
+  p.bot.setLook(looks[id]);
+  if (wardrobeOpen && previewBot && wardrobeTab === id) previewBot.setLook(looks[id]);
+}
+
+/* ── wardrobe panel ──────────────────────────────────────────────────── */
+const FUR_COLS = ["", "#FFF3E2", "#FFFFFF", "#F2C9A0", "#D89A6A", "#8C5A3C", "#B9C2D0", "#6F7783", "#4A4A55", "#FFB6C1", "#A9C9FF", "#A8E6CF"];
+const CLOTH_COLS = ["", "#FF6B6B", "#FFA94D", "#FFD166", "#34D399", "#4DD0E1", "#4C8DFF", "#B794F6", "#FF8FAB", "#52596B", "#F5F3EE"];
+const INK_COLS = ["", "#3B2E2A", "#2E2E38", "#5B3A29", "#3D6FD1", "#3F8F5A", "#C2587F"];
+const HAT_COLS = ["", "#FF8FAB", "#FFC94D", "#B794F6", "#4C8DFF", "#34D399", "#FF6B6B", "#F5F3EE"];
+const NECK_COLS = ["", "#FF6B81", "#FFC94D", "#B794F6", "#4C8DFF", "#34D399", "#F5F3EE"];
+const LOOK_CHOICES = [
+  ["pattern", "Pattern", [["plain", "Plain"], ["spots", "Spots"], ["stripes", "Stripes"], ["heart", "Hearts"]]],
+  ["clothes", "Outfit", [["none", "None"], ["tee", "Tee"], ["hoodie", "Hoodie"], ["dress", "Dress"], ["vest", "Vest"], ["pjs", "PJs"]]],
+  ["eyes", "Eyes", [["natural", "Natural"], ["sparkle", "Sparkle"], ["big", "Big"], ["sleepy", "Sleepy"], ["happy", "Happy"], ["dot", "Dot"]]],
+  ["mouth", "Mouth", [["none", "None"], ["smile", "Smile"], ["cat", "Cat"], ["open", "Open"], ["tongue", "Tongue"], ["tiny", "Tiny"]]],
+  ["hat", "Hat", [["none", "None"], ["beanie", "Beanie"], ["crown", "Crown"], ["flower", "Flower"], ["bow", "Bow"]]],
+  ["neck", "Neck", [["none", "None"], ["collar", "Collar"], ["scarf", "Scarf"], ["bowtie", "Bow tie"], ["bell", "Bell"]]],
+];
+
+function swatches(kind, cols, cur) {
+  return `<div class="wd-sw">${cols.map((c) => {
+    const on = c === cur ? " on" : "";
+    const auto = c ? "" : " auto";
+    const style = c ? ` style="background:${c}"` : "";
+    const title = c || "Their own";
+    return `<button type="button" class="swatch${on}${auto}" data-look="${kind}" data-value="${c}" title="${title}"${style}></button>`;
+  }).join("")}</div>`;
+}
+
+function chips(kind, opts, cur) {
+  return `<div class="wd-chips">${opts.map(([v, label]) =>
+    `<button type="button" data-look="${kind}" data-value="${v}" class="${v === cur ? "on" : ""}">${label}</button>`,
+  ).join("")}</div>`;
+}
+
+function renderWardrobe() {
+  if (!wdBodyEl) return;
+  for (const b of wdTabs) {
+    const on = b.dataset.lookTab === wardrobeTab;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-selected", on ? "true" : "false");
+  }
+  const st = looks[wardrobeTab];
+  const choice = Object.fromEntries(LOOK_CHOICES.map(([k]) => [k, LOOK_CHOICES.find((q) => q[0] === k)[2]]));
+  let html = "";
+  html += `<section class="wd-sec"><h4>Fur colour</h4>${swatches("fur", FUR_COLS, st.fur)}</section>`;
+  html += `<section class="wd-sec"><h4>${LOOK_CHOICES[0][1]}</h4>${chips("pattern", choice.pattern, st.pattern)}</section>`;
+  html += `<section class="wd-sec"><h4>${LOOK_CHOICES[1][1]}</h4>${chips("clothes", choice.clothes, st.clothes)}</section>`;
+  html += `<section class="wd-sec"><h4>Outfit colour</h4>${swatches("cloth", CLOTH_COLS, st.cloth)}</section>`;
+  html += `<section class="wd-sec"><h4>${LOOK_CHOICES[2][1]}</h4>${chips("eyes", choice.eyes, st.eyes)}</section>`;
+  html += `<section class="wd-sec"><h4>Eye colour</h4>${swatches("eyeInk", INK_COLS, st.eyeInk)}</section>`;
+  html += `<section class="wd-sec"><h4>${LOOK_CHOICES[3][1]}</h4>${chips("mouth", choice.mouth, st.mouth)}</section>`;
+  html += `<section class="wd-sec"><h4>${LOOK_CHOICES[4][1]}</h4>${chips("hat", choice.hat, st.hat)}</section>`;
+  html += `<section class="wd-sec"><h4>Hat colour</h4>${swatches("hatCol", HAT_COLS, st.hatCol)}</section>`;
+  html += `<section class="wd-sec"><h4>${LOOK_CHOICES[5][1]}</h4>${chips("neck", choice.neck, st.neck)}</section>`;
+  html += `<section class="wd-sec"><h4>Neck colour</h4>${swatches("neckCol", NECK_COLS, st.neckCol)}</section>`;
+  wdBodyEl.innerHTML = html;
+  if (previewBot) {
+    previewBot.piste = wardrobeTab;
+    previewBot.setLook(st);
+  }
+}
+
+function markLook() {
+  if (!wdBodyEl) return;
+  const st = looks[wardrobeTab];
+  wdBodyEl.querySelectorAll("[data-look]").forEach((b) => {
+    b.classList.toggle("on", st[b.dataset.look] === b.dataset.value);
+  });
+}
+
+function ensurePreview() {
+  if (previewBot) return;
+  const canvas = document.getElementById("c-preview");
+  if (!canvas) return;
+  previewBot = new Bot(canvas, { size: 132, ah: 1.34, piste: wardrobeTab });
+  previewBot.s.face = 1; previewBot.tg.face = 1;
+  previewBot.s.sit = 0; previewBot.tg.sit = 0;
+  previewBot.setLook(looks[wardrobeTab]);
+}
+
+function openWardrobe(tab) {
+  if (tab === "nemo" || tab === "nini") wardrobeTab = tab;
+  if (islandMini) setIslandMini(false, true);
+  wakeAll();
+  stopAllActivities();
+  toggleTreats(false);
+  wardrobeOpen = true;
+  if (wardrobeEl) {
+    wardrobeEl.classList.add("on");
+    wardrobeEl.setAttribute("aria-hidden", "false");
+  }
+  hint.classList.remove("on");
+  ensurePreview();
+  renderWardrobe();
+  paintDock();
+  report(true);
+  Snd.play("open");
+}
+
+function closeWardrobe(silent) {
+  if (!wardrobeOpen) return;
+  wardrobeOpen = false;
+  if (wardrobeEl) {
+    wardrobeEl.classList.remove("on");
+    wardrobeEl.setAttribute("aria-hidden", "true");
+  }
+  paintDock();
+  report(true);
+  if (!silent) Snd.play("close");
+}
+
+function resetLook(id) {
+  looks[id] = { ...LOOK_DEFAULTS[id] };
+  applyLook(id);
+  markLook();
+  save();
+  Snd.play("blip");
+}
+
+const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
+
+function randomLook(id) {
+  const st = looks[id];
+  st.fur = pickOne(FUR_COLS);
+  st.pattern = pickOne(LOOK_VALUES.pattern);
+  st.clothes = pickOne(LOOK_VALUES.clothes.filter((v) => v !== "none"));
+  st.cloth = pickOne(CLOTH_COLS.filter(Boolean));
+  st.eyes = pickOne(LOOK_VALUES.eyes);
+  st.eyeInk = pickOne(INK_COLS);
+  st.mouth = pickOne(LOOK_VALUES.mouth);
+  st.hat = pickOne(LOOK_VALUES.hat);
+  st.hatCol = pickOne(HAT_COLS.filter(Boolean));
+  st.neck = pickOne(LOOK_VALUES.neck);
+  st.neckCol = pickOne(NECK_COLS.filter(Boolean));
+  applyLook(id);
+  markLook();
+  save();
+  Snd.play("blip");
+  if (previewBot) previewBot.emote("happy", 900, true);
+}
+
 
 function makePet(id) {
   const el = document.getElementById("p-" + id);
@@ -180,6 +368,7 @@ function nearDock() {
 
 function dockVisible() {
   if (startOpen) return false;
+  if (wardrobeOpen) return true;
   if (updating || updReady || treatsEl.classList.contains("on")) return true;
   if (nearDock()) return true;
   const r = dock.getBoundingClientRect();
@@ -189,6 +378,7 @@ function dockVisible() {
 function petVisible(p, now) {
   if (p.home) return false;
   if (startOpen) return false;
+  if (wardrobeOpen) return true;
   if (p.carried || p.riding || held || p.trick || now < p.petUntil || now < callUntil) return true;
   if (kiss || ride || cuddle) return true;
   const top = p.feetY - FOOT - p.hopY;
@@ -203,6 +393,7 @@ function save() {
       sleeping,
       islandMini,
       home: { nemo: nemo.home, nini: nini.home },
+      look: { nemo: { ...looks.nemo }, nini: { ...looks.nini } },
       seenIntro: introDone,
       lastSeen: Date.now(),
     }));
@@ -227,6 +418,10 @@ function load() {
   nemo.home = !!home.nemo;
   nini.home = !!home.nini;
   introDone = !!s.seenIntro;
+  const savedLook = s.look || {};
+  looks.nemo = cleanLook("nemo", savedLook.nemo);
+  looks.nini = cleanLook("nini", savedLook.nini);
+  for (const p of PETS) p.bot.setLook(looks[p.id]);
   if (s.sleeping) setTimeout(() => setSleeping(true, true), 60);
 }
 
@@ -955,7 +1150,7 @@ function cuddleTick(now) {
 function setIslandMini(v, silent) {
   islandMini = !!v;
   dock.classList.toggle("mini", islandMini);
-  if (islandMini) toggleTreats(false);
+  if (islandMini) { toggleTreats(false); closeWardrobe(true); }
   if (!silent) Snd.play(islandMini ? "close" : "open");
   save();
   paintDock();
@@ -1395,6 +1590,7 @@ function paintDock() {
     else if (act === "chase") on = !!dot;
     else if (act === "brush") on = brushing;
     else if (act === "treats") on = !!held || treatsEl.classList.contains("on");
+    else if (act === "style") on = wardrobeOpen;
     b.classList.toggle("on", on);
   });
   dock.classList.toggle("mini", islandMini);
@@ -1492,6 +1688,7 @@ dock.addEventListener("click", (e) => {
   lastInteract = NOW();
   unlock();
   hint.classList.remove("on");
+  if (wardrobeOpen && b.dataset.act !== "style") closeWardrobe(true);
 
   if (b.id === "fold") { setIslandMini(!islandMini); return; }
   if (b.dataset.slot) { toggleHome(b.dataset.slot); Snd.play("blip"); return; }
@@ -1512,6 +1709,32 @@ dock.addEventListener("click", (e) => {
   else if (act === "chase") toggleChase();
   else if (act === "call") callPets();
   else if (act === "sleep") setSleeping(!sleeping);
+  else if (act === "style") { if (wardrobeOpen) closeWardrobe(); else openWardrobe(); }
+  Snd.play("blip");
+});
+
+/* the wardrobe itself */
+if (wardrobeEl) wardrobeEl.addEventListener("click", (e) => {
+  const tab = e.target.closest("[data-look-tab]");
+  if (tab) {
+    wardrobeTab = tab.dataset.lookTab;
+    renderWardrobe();
+    if (previewBot) { previewBot.piste = wardrobeTab; previewBot.emote("happy", 800, true); }
+    Snd.play("blip");
+    return;
+  }
+  if (e.target.closest("#wd-close")) { closeWardrobe(); return; }
+  if (e.target.closest("#wd-reset")) { resetLook(wardrobeTab); return; }
+  if (e.target.closest("#wd-random")) { randomLook(wardrobeTab); return; }
+  const b = e.target.closest("[data-look]");
+  if (!b) return;
+  const key = b.dataset.look, val = b.dataset.value;
+  if (!(key in looks[wardrobeTab])) return;
+  lastInteract = NOW();
+  looks[wardrobeTab][key] = val;
+  applyLook(wardrobeTab);
+  markLook();
+  save();
   Snd.play("blip");
 });
 
@@ -1526,6 +1749,7 @@ treatsEl.addEventListener("click", (e) => {
 });
 
 window.addEventListener("pointerdown", (e) => {
+  if (wardrobeOpen && !e.target.closest("#wardrobe") && !e.target.closest('[data-act="style"]')) closeWardrobe(true);
   if (e.target.closest(".pet")) return;
   if (treatsEl.classList.contains("on") &&
     !e.target.closest("#treats") && !e.target.closest('[data-act="treats"]')) {
@@ -1546,6 +1770,7 @@ window.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   toggleTreats(false);
   if (held) cancelTreat(false);
+  if (wardrobeOpen) closeWardrobe();
 });
 
 /* ── pointer: pet, boop, carry, feed, tuck ────────────────────────────── */
@@ -1671,6 +1896,10 @@ function hitTest(x, y) {
       if (x >= t.left - 6 && x <= t.right + 6 && y >= t.top - 6 && y <= t.bottom + 6) return true;
     }
   }
+  if (wardrobeOpen) {
+    const w = wardrobeEl.getBoundingClientRect();
+    if (x >= w.left - 8 && x <= w.right + 8 && y >= w.top - 8 && y <= w.bottom + 8) return true;
+  }
   return false;
 }
 
@@ -1734,6 +1963,7 @@ if (TAU && TAU.event) {
     startOpen = !!d.start_open;
     if (startOpen && !wasStart) {
       toggleTreats(false);
+      closeWardrobe(true);
       if (held) cancelTreat(true);
       if (brushing) endBrush(true);
     }
@@ -1934,6 +2164,8 @@ function frame(now) {
     place(p, now);
   }
 
+  if (wardrobeOpen && previewBot) { previewBot.update(); previewBot.draw(); }
+
   /* the island is part of the desktop too: it hides behind windows and the
      Start menu, and peeks back when the pointer comes to the top. */
   dock.classList.toggle("away", !dockVisible());
@@ -1963,6 +2195,9 @@ if (location.search.includes("debug")) {
     trick: PETS.filter((p) => p.trick).map((p) => p.id),
     flyingTreat: !!treatFly,
     riding: nini.riding,
+    wardrobe: wardrobeOpen ? wardrobeTab : null,
+    looks: { nemo: { ...looks.nemo }, nini: { ...looks.nini } },
+    styles: { nemo: nemo.bot.style, nini: nini.bot.style },
   });
 }
 load();

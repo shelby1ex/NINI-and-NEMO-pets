@@ -268,6 +268,129 @@
   .dock .sep{width:1px;height:24px;margin:0 3px;background:rgba(20,30,60,.12)}
   @media (prefers-color-scheme: dark){.dock .sep{background:rgba(255,255,255,.14)}}
 
+  /* ── wardrobe ───────────────────────────────────────────────────────── */
+  .wardrobe{
+    position:fixed;left:50%;top:66px;
+    width:min(590px,calc(100vw - 24px));
+    max-height:calc(100vh - 110px);
+    display:flex;flex-direction:column;
+    transform:translateX(-50%) translateY(-8px) scale(.97);
+    background:var(--glass);border:1px solid var(--glass-edge);
+    border-radius:22px;box-shadow:var(--shadow);
+    backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);
+    pointer-events:auto;opacity:0;visibility:hidden;
+    transition:opacity .18s ease,transform .18s ease,visibility .18s;
+    z-index:12;overflow:hidden;
+  }
+  .wardrobe.on{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0) scale(1)}
+  .wd-head{
+    display:flex;align-items:center;gap:8px;
+    padding:9px 10px 8px 12px;flex:0 0 auto;
+    border-bottom:1px solid rgba(20,30,60,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    .wd-head{border-bottom-color:rgba(255,255,255,.09)}
+  }
+  .wd-tabs{display:flex;gap:3px;padding:2px;border-radius:999px;background:rgba(20,30,60,.07)}
+  @media (prefers-color-scheme: dark){
+    .wd-tabs{background:rgba(255,255,255,.08)}
+  }
+  .wd-tabs button{
+    appearance:none;border:0;background:transparent;cursor:pointer;
+    padding:5px 13px;border-radius:999px;font-size:11.5px;font-weight:700;
+    color:var(--glass-ink);line-height:1;transition:background .15s,color .15s;
+  }
+  .wd-tabs button.on{background:var(--pink);color:#fff;box-shadow:0 3px 10px -3px rgba(255,90,140,.7)}
+  .wd-name{font-size:12px;font-weight:750;letter-spacing:.01em;margin-left:2px}
+  .wd-name span{opacity:.5;font-weight:600;margin-left:5px}
+  .wd-tools{margin-left:auto;display:flex;gap:4px}
+  .wd-tools button{
+    appearance:none;border:0;background:transparent;cursor:pointer;
+    display:grid;place-items:center;width:27px;height:27px;padding:0;
+    border-radius:50%;color:var(--glass-ink);transition:background .15s,color .15s;
+  }
+  .wd-tools button:hover{background:rgba(255,255,255,.7);color:#1d2230}
+  @media (prefers-color-scheme: dark){
+    .wd-tools button:hover{background:rgba(255,255,255,.13);color:#fff}
+  }
+  .wd-tools button:active{transform:scale(.9)}
+  .wd-tools svg{width:15px;height:15px}
+  .wd-main{display:flex;min-height:0;flex:1 1 auto}
+  .wd-prev{
+    flex:0 0 158px;display:flex;flex-direction:column;align-items:center;
+    padding:14px 8px 12px;gap:8px;
+    background:
+      radial-gradient(circle at 50% 42%,rgba(255,255,255,.72),rgba(255,255,255,0) 68%);
+  }
+  @media (prefers-color-scheme: dark){
+    .wd-prev{background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.13),rgba(255,255,255,0) 68%)}
+  }
+  .wd-prev canvas{width:132px;height:177px;display:block}
+  .wd-prev .wd-label{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.45}
+  .wd-prev .wd-random{
+    appearance:none;border:0;cursor:pointer;
+    display:flex;align-items:center;gap:5px;padding:6px 11px;
+    border-radius:999px;background:rgba(255,123,169,.16);color:var(--pink);
+    font-size:10.5px;font-weight:750;line-height:1;transition:background .15s,transform .12s;
+  }
+  .wd-prev .wd-random:hover{background:rgba(255,123,169,.26)}
+  .wd-prev .wd-random:active{transform:scale(.94)}
+  .wd-prev .wd-random svg{width:13px;height:13px}
+  .wd-body{
+    flex:1 1 auto;min-width:0;overflow-y:auto;overscroll-behavior:contain;
+    padding:4px 12px 12px 4px;
+  }
+  .wd-body::-webkit-scrollbar{width:8px}
+  .wd-body::-webkit-scrollbar-thumb{background:rgba(120,130,150,.3);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+  .wd-sec{padding:8px 0 2px}
+  .wd-sec h4{
+    margin:0 0 6px;font-size:10px;font-weight:750;letter-spacing:.08em;
+    text-transform:uppercase;opacity:.48;
+  }
+  .wd-sw{display:flex;flex-wrap:wrap;gap:6px}
+  .wd-sw button{
+    appearance:none;position:relative;width:23px;height:23px;padding:0;
+    border-radius:50%;cursor:pointer;border:2px solid rgba(255,255,255,.85);
+    box-shadow:0 1px 4px rgba(20,30,60,.18);
+    transition:transform .13s,box-shadow .13s;
+  }
+  .wd-sw button:hover{transform:translateY(-1px) scale(1.06)}
+  .wd-sw button.on{
+    box-shadow:0 0 0 2px var(--pink),0 2px 7px rgba(20,30,60,.2);
+    transform:scale(1.08);
+  }
+  .wd-sw button.auto{
+    background:conic-gradient(#ff8fab,#ffd166,#9be59b,#8ecae6,#b794f6,#ff8fab);
+  }
+  .wd-sw button.auto::after{
+    content:"";position:absolute;inset:3px;border-radius:50%;
+    background:var(--glass);border:1px solid rgba(120,130,150,.3);
+  }
+  .wd-sw button.auto.on::after{background:var(--glass)}
+  @media (prefers-color-scheme: dark){
+    .wd-sw button.auto::after{background:#20242f}
+  }
+  .wd-chips{display:flex;flex-wrap:wrap;gap:5px}
+  .wd-chips button{
+    appearance:none;border:1px solid transparent;cursor:pointer;
+    padding:5px 10px;border-radius:9px;line-height:1;
+    font-size:10.5px;font-weight:700;color:var(--glass-ink);
+    background:rgba(20,30,60,.055);transition:background .15s,color .15s,transform .12s;
+  }
+  @media (prefers-color-scheme: dark){
+    .wd-chips button{background:rgba(255,255,255,.08)}
+  }
+  .wd-chips button:hover{background:rgba(20,30,60,.1)}
+  @media (prefers-color-scheme: dark){
+    .wd-chips button:hover{background:rgba(255,255,255,.14)}
+  }
+  .wd-chips button:active{transform:scale(.95)}
+  .wd-chips button.on{background:var(--pink);color:#fff;box-shadow:0 3px 9px -3px rgba(255,90,140,.65)}
+  @media (max-width:520px){
+    .wd-prev{flex-basis:118px}
+    .wd-prev canvas{width:104px;height:139px}
+  }
+
   /* ── treat picker ───────────────────────────────────────────────────── */
   .treats{
     position:fixed;left:50%;top:70px;transform:translateX(-50%) translateY(-6px) scale(.96);
@@ -519,6 +642,13 @@
         </svg>
         <b>Nap</b>
       </button>
+      <button type="button" data-act="style" title="Dress them up in the wardrobe">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 4.6a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2Z"/>
+          <path d="M10.4 7.7 4 11.2v3.1l1.7-.9v6.1h12.6v-6.1l1.7.9v-3.1l-6.4-3.5"/>
+        </svg>
+        <b>Style</b>
+      </button>
       </div>
     </div>
 
@@ -557,6 +687,45 @@
         </svg>
         <span>Strawberry</span><span class="fav">Nini</span>
       </button>
+    </div>
+
+    <div class="wardrobe" id="wardrobe" role="dialog" aria-label="Wardrobe" aria-hidden="true">
+      <div class="wd-head">
+        <div class="wd-tabs" role="tablist" aria-label="Choose a pet">
+          <button type="button" data-look-tab="nemo" class="on" role="tab">Nemo</button>
+          <button type="button" data-look-tab="nini" role="tab">Nini</button>
+        </div>
+        <div class="wd-name">Wardrobe<span>dress them up</span></div>
+        <div class="wd-tools">
+          <button type="button" id="wd-reset" title="Back to their original look">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4.5 9.5A8 8 0 1 1 4 13"/>
+              <path d="M4.2 4.6v5h5"/>
+            </svg>
+          </button>
+          <button type="button" id="wd-close" title="Close the wardrobe">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="m6 6 12 12M18 6 6 18"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="wd-main">
+        <div class="wd-prev">
+          <span class="wd-label">Preview</span>
+          <canvas id="c-preview"></canvas>
+          <button type="button" class="wd-random" id="wd-random" title="Surprise me">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/>
+              <circle cx="8.6" cy="8.6" r="1.25" fill="currentColor" stroke="none"/>
+              <circle cx="15.4" cy="15.4" r="1.25" fill="currentColor" stroke="none"/>
+              <circle cx="12" cy="12" r="1.25" fill="currentColor" stroke="none"/>
+            </svg>
+            Surprise
+          </button>
+        </div>
+        <div class="wd-body" id="wd-body"></div>
+      </div>
     </div>
   </div>
 
